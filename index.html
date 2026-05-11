@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Windows Vista Ultimate</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Segoe+UI:wght@300;400;600&display=swap');
+
+        :root {
+            --vista-blue: #1b52a4;
+            --aero-glass: rgba(255, 255, 255, 0.15);
+            --aero-border: rgba(255, 255, 255, 0.4);
+            --desktop-bg: #000;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            user-select: none;
+            background: var(--desktop-bg);
+            margin: 0;
+            height: 100vh;
+        }
+
+        #boot-screen {
+            position: fixed;
+            inset: 0;
+            background: black;
+            z-index: 99999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            transition: opacity 1s ease-in-out;
+        }
+
+        .loader-bar {
+            width: 150px;
+            height: 10px;
+            background: #111;
+            border: 1px solid #333;
+            border-radius: 5px;
+            position: relative;
+            overflow: hidden;
+            margin-top: 30px;
+        }
+
+        .loader-progress {
+            width: 40px;
+            height: 100%;
+            background: linear-gradient(to right, #44a12b, #89e051, #44a12b);
+            position: absolute;
+            animation: slide 1.5s infinite linear;
+            box-shadow: 0 0 12px #44a12b;
+        }
+
+        @keyframes slide { from { left: -40px; } to { left: 150px; } }
+
+        .desktop {
+            width: 100vw;
+            height: 100vh;
+            background: url('https://images.unsplash.com/photo-1518770660439-4636190af475?q=80&w=2070&auto=format&fit=crop') no-repeat center center;
+            background-size: cover;
+            position: relative;
+            display: none;
+        }
+
+        .aero-glass {
+            background: rgba(20, 40, 60, 0.4);
+            backdrop-filter: blur(25px) saturate(180%);
+            border: 1.5px solid var(--aero-border);
+            box-shadow: 0 15px 50px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.15);
+        }
+
+        .window {
+            position: absolute;
+            min-width: 300px;
+            display: none;
+            flex-direction: column;
+            border-radius: 8px 8px 0 0;
+            overflow: hidden;
+            transition: transform 0.2s cubic-bezier(0.1, 0.9, 0.2, 1), opacity 0.2s;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+        }
+
+        .window.maximized {
+            top: 0 !important;
+            left: 0 !important;
+            width: 100% !important;
+            height: calc(100vh - 40px) !important;
+            border-radius: 0;
+        }
+
+        .window-header {
+            height: 34px;
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+            background: linear-gradient(to bottom, rgba(255,255,255,0.4) 0%, rgba(255,255,255,0.05) 100%);
+            cursor: default;
+        }
+
+        .control-btn {
+            width: 32px;
+            height: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 3px;
+            font-size: 10px;
+            color: white;
+            transition: background 0.1s;
+        }
+        .close-btn:hover { background: #e81123; }
+        .min-max-btn:hover { background: rgba(255,255,255,0.2); }
+
+        .desktop-icon {
+            width: 85px;
+            padding: 8px 4px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: white;
+            text-shadow: 1px 1px 4px rgba(0,0,0,1);
+            cursor: pointer;
+            border-radius: 5px;
+            margin: 5px;
+            border: 1.5px solid transparent;
+            transition: all 0.15s ease;
+        }
+
+        .desktop-icon:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1.5px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .desktop-icon.selected {
+            background: rgba(49, 137, 252, 0.3);
+            border: 1.5px solid rgba(137, 196, 255, 0.6);
+            box-shadow: inset 0 0 15px rgba(255,255,255,0.2);
+        }
+
+        .taskbar {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 40px;
+            background: linear-gradient(to bottom, rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0.95));
+            backdrop-filter: blur(20px);
+            display: flex;
+            align-items: center;
+            z-index: 10000;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .start-orb {
+            width: 48px;
+            height: 48px;
+            background: radial-gradient(circle at 35% 35%, #76c7ff 0%, #0078d7 100%);
+            border-radius: 50%;
+            position: absolute;
+            bottom: 1px;
+            left: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 20px rgba(0, 150, 255, 0.6), inset 0 0 10px rgba(255,255,255,0.5);
+            cursor: pointer;
+            z-index: 10001;
+            transition: transform 0.1s, filter 0.2s;
+        }
+        .start-orb:hover { filter: brightness(1.2); }
+        .start-orb:active { transform: scale(0.92); }
+
+        #start-menu {
+            position: absolute;
+            left: 0;
+            bottom: 40px;
+            width: 380px;
+            height: 540px;
+            display: none;
+            z-index: 9000;
+            border-radius: 8px 8px 0 0;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.3);
+            box-shadow: 0 0 60px rgba(0,0,0,0.8);
+        }
+
+        .start-left { width: 60%; background: rgba(255, 255, 255, 0.95); padding: 15px; }
+        .start-right { width: 40%; background: linear-gradient(to bottom, rgba(200, 220, 240, 0.95), rgba(150, 180, 210, 0.95)); padding: 15px; border-left: 1px solid rgba(0,0,0,0.1); }
+
+        .start-item {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 13px;
+            color: #333;
+            transition: all 0.1s;
+        }
+        .start-item:hover { background: #e5f0ff; outline: 1.5px solid #7da2ce; }
+
+        .mine-cell {
+            width: 26px;
+            height: 26px;
+            border: 2px solid;
+            border-color: #eee #888 #888 #eee;
+            background: #ccc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-family: 'Segoe UI', sans-serif;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .mine-cell.revealed { border: 1px solid #999; background: #bbb; }
+        .mine-cell.mine { background-color: #ff3b3b !important; border: 1px solid #700; }
+        .mine-cell.flagged::after { content: '🚩'; font-size: 14px; }
+
+        .num-1 { color: blue; } .num-2 { color: green; } .num-3 { color: red; } 
+        .num-4 { color: darkblue; } .num-5 { color: darkred; } .num-6 { color: teal; }
+
+        #volume-flyout {
+            position: absolute;
+            bottom: 45px;
+            right: 15px;
+            width: 50px;
+            height: 200px;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px 5px;
+            z-index: 11000;
+            border-radius: 10px;
+        }
+
+        #custom-dialog {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 320px;
+            background: white;
+            border: 1px solid #999;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            z-index: 20000;
+            display: none;
+            flex-direction: column;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Boot Screen -->
+    <div id="boot-screen">
+        <div class="w-24 h-24 bg-white rounded-full flex items-center justify-center shadow-[0_0_50px_rgba(255,255,255,0.6)] mb-6">
+             <i class="fab fa-windows text-blue-600 text-5xl"></i>
+        </div>
+        <div class="text-3xl font-light tracking-wide">Windows Vista Ultimate</div>
+        <div class="loader-bar"><div class="loader-progress"></div></div>
+    </div>
+
+    <!-- Main Desktop -->
+    <div class="desktop" id="desktop" onmousedown="deselectAll(event)">
+        
+        <div class="flex flex-col h-full content-start pt-6 pl-4 gap-2">
+            <div class="desktop-icon" id="icon-computer" onclick="selectIcon(event, 'icon-computer')" ondblclick="openApp('computer')">
+                <i class="fas fa-desktop text-4xl mb-2 text-blue-200 pointer-events-none"></i>
+                <span class="text-[11px] text-center pointer-events-none">Computer</span>
+            </div>
+            <div class="desktop-icon" id="icon-folders" onclick="selectIcon(event, 'icon-folders')" ondblclick="openApp('folders')">
+                <i class="fas fa-folder-open text-4xl mb-2 text-yellow-400 pointer-events-none"></i>
+                <span class="text-[11px] text-center pointer-events-none">User Files</span>
+            </div>
+            <div class="desktop-icon" id="icon-paint" onclick="selectIcon(event, 'icon-paint')" ondblclick="openApp('paint')">
+                <i class="fas fa-palette text-4xl mb-2 text-pink-400 pointer-events-none"></i>
+                <span class="text-[11px] text-center pointer-events-none">Paint</span>
+            </div>
+            <div class="desktop-icon" id="icon-notepad" onclick="selectIcon(event, 'icon-notepad')" ondblclick="openApp('notepad')">
+                <i class="fas fa-file-alt text-4xl mb-2 text-white pointer-events-none"></i>
+                <span class="text-[11px] text-center pointer-events-none">Notepad</span>
+            </div>
+            <div class="desktop-icon" id="icon-minesweeper" onclick="selectIcon(event, 'icon-minesweeper')" ondblclick="openApp('minesweeper')">
+                <i class="fas fa-bomb text-4xl mb-2 text-gray-700 pointer-events-none"></i>
+                <span class="text-[11px] text-center pointer-events-none">Minesweeper</span>
+            </div>
+        </div>
+
+        
+        <!-- COMPUTER -->
+        <div id="win-computer" class="window aero-glass" style="top: 80px; left: 120px; width: 550px; height: 400px;">
+            <div class="window-header" onmousedown="dragStart(event, 'win-computer')">
+                <i class="fas fa-desktop text-white text-xs mr-2"></i>
+                <span class="text-white text-xs font-semibold">Computer</span>
+                <div class="ml-auto flex gap-1">
+                    <div class="control-btn min-max-btn" onclick="minimizeWindow('computer')"><i class="fas fa-minus"></i></div>
+                    <div class="control-btn min-max-btn" onclick="toggleMaximize('computer')"><i class="far fa-square"></i></div>
+                    <div class="control-btn close-btn" onclick="closeWindow('computer')"><i class="fas fa-times"></i></div>
+                </div>
+            </div>
+            <div class="flex-1 bg-white p-6 overflow-auto">
+                <div class="text-sm font-bold text-blue-800 border-b pb-2 mb-6">Hard Disk Drives (1)</div>
+                <div class="flex items-center gap-6 p-4 hover:bg-blue-50 border border-transparent hover:border-blue-200 rounded-lg cursor-pointer transition-colors">
+                    <i class="fas fa-hdd text-5xl text-gray-400"></i>
+                    <div class="flex-1">
+                        <p class="text-sm font-bold text-gray-800">Local Disk (C:)</p>
+                        <div class="w-full max-w-xs h-4 bg-gray-100 border mt-2 rounded-sm overflow-hidden">
+                            <div class="bg-gradient-to-r from-blue-400 to-blue-700 h-full w-[68%]"></div>
+                        </div>
+                        <p class="text-[11px] text-gray-500 mt-2">38.2 GB free of 120 GB</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAINT -->
+        <div id="win-paint" class="window aero-glass" style="top: 100px; left: 180px; width: 620px; height: 480px;">
+            <div class="window-header" onmousedown="dragStart(event, 'win-paint')">
+                <i class="fas fa-palette text-white text-xs mr-2"></i>
+                <span class="text-white text-xs font-semibold">Paint</span>
+                <div class="ml-auto flex gap-1">
+                    <div class="control-btn min-max-btn" onclick="minimizeWindow('paint')"><i class="fas fa-minus"></i></div>
+                    <div class="control-btn min-max-btn" onclick="toggleMaximize('paint')"><i class="far fa-square"></i></div>
+                    <div class="control-btn close-btn" onclick="closeWindow('paint')"><i class="fas fa-times"></i></div>
+                </div>
+            </div>
+            <div class="flex-1 bg-[#f0f0f0] flex flex-col">
+                <div class="h-12 bg-gray-100 border-b flex items-center px-6 gap-6">
+                    <div class="flex items-center gap-2">
+                        <label class="text-[10px] uppercase font-bold text-gray-500">Color</label>
+                        <input type="color" id="paint-color" value="#000000" class="w-8 h-8 border-0 cursor-pointer p-0">
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="setTool('brush')" class="p-2 hover:bg-blue-100 border border-transparent hover:border-blue-300 rounded transition-all"><i class="fas fa-paint-brush"></i></button>
+                        <button onclick="setTool('eraser')" class="p-2 hover:bg-blue-100 border border-transparent hover:border-blue-300 rounded transition-all"><i class="fas fa-eraser"></i></button>
+                    </div>
+                    <button onclick="saveFile('drawing')" class="ml-auto bg-blue-600 text-white text-xs px-4 py-1.5 rounded-full hover:bg-blue-700 shadow-md">Save to Folders</button>
+                </div>
+                <div class="flex-1 bg-white m-3 border rounded shadow-inner relative overflow-hidden">
+                    <canvas id="paint-canvas"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- NOTEPAD -->
+        <div id="win-notepad" class="window aero-glass" style="top: 140px; left: 140px; width: 480px; height: 380px;">
+            <div class="window-header" onmousedown="dragStart(event, 'win-notepad')">
+                <i class="fas fa-file-alt text-white text-xs mr-2"></i>
+                <span class="text-white text-xs font-semibold">Notepad</span>
+                <div class="ml-auto flex gap-1">
+                    <div class="control-btn min-max-btn" onclick="minimizeWindow('notepad')"><i class="fas fa-minus"></i></div>
+                    <div class="control-btn close-btn" onclick="closeWindow('notepad')"><i class="fas fa-times"></i></div>
+                </div>
+            </div>
+            <div class="flex-1 bg-white flex flex-col">
+                <textarea id="notepad-text" class="flex-1 p-5 outline-none resize-none font-mono text-sm leading-relaxed" placeholder="Type notes here..."></textarea>
+                <div class="bg-gray-100 border-t p-2 flex justify-end">
+                    <button onclick="saveFile('note')" class="text-xs bg-blue-600 text-white px-5 py-1.5 rounded hover:bg-blue-700 transition-colors">Save Note</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MINESWEEPER -->
+        <div id="win-minesweeper" class="window aero-glass" style="top: 60px; left: 300px; width: 310px;">
+            <div class="window-header" onmousedown="dragStart(event, 'win-minesweeper')">
+                <i class="fas fa-bomb text-white text-xs mr-2"></i>
+                <span class="text-white text-xs font-semibold">Minesweeper</span>
+                <div class="ml-auto flex gap-1">
+                    <div class="control-btn close-btn" onclick="closeWindow('minesweeper')"><i class="fas fa-times"></i></div>
+                </div>
+            </div>
+            <div class="bg-[#c0c0c0] p-5 flex flex-col items-center select-none" oncontextmenu="return false;">
+                <div class="flex justify-between items-center w-full mb-4 px-3 py-2 bg-black border-2 border-gray-400">
+                    <div id="mine-count" class="text-red-500 font-mono text-3xl">010</div>
+                    <div class="cursor-pointer text-2xl bg-[#c0c0c0] border-4 border-white active:border-gray-500 px-2 py-1 rounded" id="mine-face" onclick="initMinesweeper()">😊</div>
+                    <div id="mine-timer" class="text-red-500 font-mono text-3xl">000</div>
+                </div>
+                <div id="mine-grid" class="grid grid-cols-10 gap-0 border-4 border-gray-600 shadow-xl bg-gray-500"></div>
+            </div>
+        </div>
+
+        <!-- USER FILES -->
+        <div id="win-folders" class="window aero-glass" style="top: 180px; left: 250px; width: 550px; height: 420px;">
+            <div class="window-header" onmousedown="dragStart(event, 'win-folders')">
+                <i class="fas fa-folder text-white text-xs mr-2"></i>
+                <span class="text-white text-xs font-semibold">User Files</span>
+                <div class="ml-auto flex gap-1">
+                    <div class="control-btn min-max-btn" onclick="minimizeWindow('folders')"><i class="fas fa-minus"></i></div>
+                    <div class="control-btn close-btn" onclick="closeWindow('folders')"><i class="fas fa-times"></i></div>
+                </div>
+            </div>
+            <div class="flex-1 bg-white flex flex-col">
+                <div class="bg-gray-100 p-3 border-b flex gap-4 text-xs font-semibold text-gray-600">
+                    <div class="hover:text-blue-600 cursor-pointer" onclick="renderVFS()">Documents</div>
+                    <div class="hover:text-blue-600 cursor-pointer" onclick="renderVFS('drawing')">Pictures</div>
+                    <div class="hover:text-blue-600 cursor-pointer" onclick="renderVFS('game')">Games</div>
+                </div>
+                <div class="flex-1 p-6 overflow-auto">
+                    <div id="vfs-list" class="flex flex-wrap gap-8 items-start"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- START MENU -->
+        <div id="start-menu" class="aero-glass">
+            <div class="flex h-full w-full">
+                <div class="start-left flex flex-col gap-2">
+                    <div class="start-item" onclick="openApp('paint')"><i class="fas fa-paint-brush text-blue-500 text-lg mr-3"></i> Paint</div>
+                    <div class="start-item" onclick="openApp('notepad')"><i class="fas fa-file-alt text-gray-500 text-lg mr-3"></i> Notepad</div>
+                    <div class="start-item" onclick="openApp('minesweeper')"><i class="fas fa-bomb text-red-600 text-lg mr-3"></i> Minesweeper</div>
+                    <div class="start-item" onclick="openApp('computer')"><i class="fas fa-desktop text-blue-600 text-lg mr-3"></i> Computer</div>
+                    <div class="mt-auto border-t pt-2 opacity-50 text-[10px]">All Programs</div>
+                </div>
+                <div class="start-right flex flex-col gap-4">
+                    <div class="flex items-center gap-3 mb-2">
+                        <div class="w-12 h-12 bg-white rounded shadow-md border-2 border-white overflow-hidden">
+                            <img src="https://placehold.co/48x48/1b52a4/ffffff?text=User" alt="User">
+                        </div>
+                        <div class="font-bold text-sm text-gray-800">User</div>
+                    </div>
+                    <div class="text-xs hover:underline cursor-pointer" onclick="openApp('folders')">Documents</div>
+                    <div class="text-xs hover:underline cursor-pointer" onclick="openApp('folders')">Pictures</div>
+                    <div class="text-xs hover:underline cursor-pointer" onclick="openApp('folders')">Music</div>
+                    <div class="text-xs hover:underline cursor-pointer" onclick="openApp('folders')">Games</div>
+                    <div class="mt-auto flex justify-between items-center border-t border-black/10 pt-4">
+                         <div class="text-[10px] uppercase font-bold text-gray-600">Power Options</div>
+                        <button class="bg-blue-600 text-white p-2 rounded shadow hover:bg-blue-700 active:scale-95 transition-all" onclick="location.reload()">
+                            <i class="fas fa-power-off"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TASKBAR -->
+        <div class="taskbar">
+            <div class="start-orb" onclick="toggleStartMenu(event)">
+                <i class="fab fa-windows text-white text-2xl"></i>
+            </div>
+            <div id="active-tasks" class="ml-20 flex gap-2 h-full py-1.5"></div>
+            <div class="ml-auto flex items-center h-full">
+                <div class="px-4 cursor-pointer text-white h-full flex items-center hover:bg-white/10" onclick="toggleVolumeFlyout(event)">
+                    <i class="fas fa-volume-up text-sm"></i>
+                </div>
+                <div class="px-5 text-white text-right bg-black/30 h-full flex flex-col justify-center select-none border-l border-white/20">
+                    <div id="time" class="text-xs font-bold">12:00 PM</div>
+                    <div id="date" class="text-[10px] opacity-70">01/01/2007</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VOLUME FLYOUT -->
+        <div id="volume-flyout" class="aero-glass border border-white/40 shadow-2xl">
+            <input type="range" class="vertical" min="0" max="1" step="0.01" value="0.5" id="volume-slider" style="writing-mode: bt-lr; -webkit-appearance: slider-vertical; width: 14px; height: 130px; cursor: pointer;">
+            <div class="mt-4 text-white text-xs font-bold text-center" id="volume-label">50%</div>
+        </div>
+
+        <!-- CUSTOM DIALOG BOX -->
+        <div id="custom-dialog">
+            <div class="bg-blue-600 text-white px-4 py-2 flex items-center justify-between">
+                <span id="dialog-title" class="text-sm font-bold">System Message</span>
+                <i class="fas fa-times cursor-pointer" onclick="closeDialog()"></i>
+            </div>
+            <div class="p-6 flex items-start gap-4">
+                <div id="dialog-icon" class="text-4xl"></div>
+                <div class="flex-1">
+                    <p id="dialog-text" class="text-sm text-gray-700"></p>
+                </div>
+            </div>
+            <div class="bg-gray-100 p-3 flex justify-end">
+                <button class="bg-blue-600 text-white px-6 py-1.5 rounded hover:bg-blue-700 shadow" onclick="closeDialog()">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let zIndex = 1000;
+        let isDragging = false, currentWin = null, dragOffset = { x: 0, y: 0 };
+        let openApps = new Set();
+        let volume = 0.5;
+        let vfs = [
+            { name: "Instructions.txt", type: "note", content: "Welcome to Vista! Use Paint and Notepad to create files." }
+        ];
+
+        function playSound(type) {
+            if (!Tone || Tone.context.state !== 'running') return;
+            const synth = new Tone.PolySynth(Tone.Synth).toDestination();
+            Tone.Destination.volume.value = Tone.gainToDb(volume);
+
+            switch(type) {
+                case 'startup': synth.triggerAttackRelease(["C4", "E4", "G4", "C5"], "1n"); break;
+                case 'click': new Tone.MembraneSynth().toDestination().triggerAttackRelease("C2", "32n", undefined, 0.1); break;
+                case 'open': synth.triggerAttackRelease(["G3", "C4", "E4"], "16n"); break;
+                case 'error': new Tone.FMSynth().toDestination().triggerAttackRelease("F2", "8n"); break;
+                case 'save': synth.triggerAttackRelease(["E5", "B5"], "16n"); break;
+            }
+        }
+
+        function openApp(id) {
+            const win = document.getElementById(`win-${id}`);
+            if (!win) return;
+            playSound('open');
+            win.style.display = 'flex';
+            bringToFront(win);
+            if (!openApps.has(id)) {
+                openApps.add(id);
+                const btn = document.createElement('div');
+                btn.id = `task-${id}`;
+                btn.className = "px-5 flex items-center bg-white/20 border border-white/30 rounded h-full text-white text-xs cursor-pointer hover:bg-white/30 transition-all shadow-inner";
+                btn.textContent = id.charAt(0).toUpperCase() + id.slice(1);
+                btn.onclick = () => {
+                    if (win.style.display === 'none') {
+                        win.style.display = 'flex';
+                        bringToFront(win);
+                    } else {
+                        bringToFront(win);
+                    }
+                };
+                document.getElementById('active-tasks').appendChild(btn);
+            }
+            if (id === 'paint') initPaint();
+            if (id === 'folders') renderVFS();
+            if (id === 'minesweeper') initMinesweeper();
+        }
+
+        function closeWindow(id) {
+            document.getElementById(`win-${id}`).style.display = 'none';
+            document.getElementById(`task-${id}`)?.remove();
+            openApps.delete(id);
+        }
+
+        function bringToFront(win) {
+            win.style.zIndex = ++zIndex;
+        }
+
+        function toggleMaximize(id) {
+            document.getElementById(`win-${id}`).classList.toggle('maximized');
+            if (id === 'paint') setTimeout(initPaint, 250); // Re-init paint canvas size
+        }
+
+        function minimizeWindow(id) {
+            document.getElementById(`win-${id}`).style.display = 'none';
+        }
+
+        function dragStart(e, winId) {
+            const win = document.getElementById(winId);
+            if (win.classList.contains('maximized')) return;
+            isDragging = true; currentWin = win; bringToFront(win);
+            dragOffset.x = e.clientX - win.offsetLeft; dragOffset.y = e.clientY - win.offsetTop;
+            document.onmousemove = (e) => {
+                if (!isDragging) return;
+                currentWin.style.left = (e.clientX - dragOffset.x) + 'px';
+                currentWin.style.top = (e.clientY - dragOffset.y) + 'px';
+            };
+            document.onmouseup = () => { isDragging = false; document.onmousemove = null; };
+        }
+
+        function selectIcon(e, id) {
+            e.stopPropagation();
+            document.querySelectorAll('.desktop-icon').forEach(i => i.classList.remove('selected'));
+            document.getElementById(id).classList.add('selected');
+            playSound('click');
+        }
+
+        function deselectAll(e) {
+            if (e.target.id === 'desktop') {
+                document.querySelectorAll('.desktop-icon').forEach(i => i.classList.remove('selected'));
+                document.getElementById('start-menu').style.display = 'none';
+                document.getElementById('volume-flyout').style.display = 'none';
+            }
+        }
+
+        function toggleStartMenu(e) {
+            e.stopPropagation();
+            const sm = document.getElementById('start-menu');
+            sm.style.display = sm.style.display === 'block' ? 'none' : 'block';
+            playSound('click');
+        }
+
+        function toggleVolumeFlyout(e) {
+            e.stopPropagation();
+            const vf = document.getElementById('volume-flyout');
+            vf.style.display = vf.style.display === 'flex' ? 'none' : 'flex';
+        }
+
+        let mineGrid = [], mines = 10, revealedCount = 0, timerInterval = null, gameStarted = false;
+        
+        function initMinesweeper() {
+            const gridEl = document.getElementById('mine-grid');
+            gridEl.innerHTML = '';
+            mineGrid = []; mines = 10; revealedCount = 0; gameStarted = false;
+            clearInterval(timerInterval);
+            document.getElementById('mine-timer').textContent = '000';
+            document.getElementById('mine-count').textContent = '010';
+            document.getElementById('mine-face').textContent = '😊';
+
+            for (let r = 0; r < 10; r++) {
+                mineGrid[r] = [];
+                for (let c = 0; c < 10; c++) {
+                    mineGrid[r][c] = { r, c, isMine: false, revealed: false, flagged: false, neighbors: 0 };
+                    const el = document.createElement('div');
+                    el.className = 'mine-cell';
+                    el.id = `cell-${r}-${c}`;
+                    el.onmousedown = (e) => handleMineClick(e, r, c);
+                    gridEl.appendChild(el);
+                }
+            }
+
+            let placed = 0;
+            while (placed < mines) {
+                let r = Math.floor(Math.random() * 10), c = Math.floor(Math.random() * 10);
+                if (!mineGrid[r][c].isMine) { mineGrid[r][c].isMine = true; placed++; }
+            }
+
+            for (let r = 0; r < 10; r++) {
+                for (let c = 0; c < 10; c++) {
+                    if (mineGrid[r][c].isMine) continue;
+                    let count = 0;
+                    for (let dr = -1; dr <= 1; dr++) {
+                        for (let dc = -1; dc <= 1; dc++) {
+                            let nr = r + dr, nc = c + dc;
+                            if (nr >= 0 && nr < 10 && nc >= 0 && nc < 10 && mineGrid[nr][nc].isMine) count++;
+                        }
+                    }
+                    mineGrid[r][c].neighbors = count;
+                }
+            }
+        }
+
+        function handleMineClick(e, r, c) {
+            const cell = mineGrid[r][c];
+            if (cell.revealed) return;
+
+            if (e.button === 2) { 
+                cell.flagged = !cell.flagged;
+                document.getElementById(`cell-${r}-${c}`).classList.toggle('flagged');
+                document.getElementById('mine-count').textContent = String(10 - document.querySelectorAll('.flagged').length).padStart(3, '0');
+                playSound('click');
+                return;
+            }
+
+            if (cell.flagged) return;
+            if (!gameStarted) {
+                gameStarted = true;
+                let s = 0;
+                timerInterval = setInterval(() => { s++; document.getElementById('mine-timer').textContent = String(s).padStart(3, '0'); }, 1000);
+            }
+
+            if (cell.isMine) {
+                gameOver(false);
+            } else {
+                revealCell(r, c);
+                playSound('click');
+                if (revealedCount === 90) gameOver(true);
+            }
+        }
+
+        function revealCell(r, c) {
+            const cell = mineGrid[r][c];
+            if (cell.revealed || cell.flagged) return;
+
+            cell.revealed = true;
+            revealedCount++;
+            const el = document.getElementById(`cell-${r}-${c}`);
+            el.classList.add('revealed');
+            if (cell.neighbors > 0) {
+                el.textContent = cell.neighbors;
+                el.classList.add(`num-${cell.neighbors}`);
+            } else {
+                for (let dr = -1; dr <= 1; dr++) {
+                    for (let dc = -1; dc <= 1; dc++) {
+                        let nr = r + dr, nc = c + dc;
+                        if (nr >= 0 && nr < 10 && nc >= 0 && nc < 10) revealCell(nr, nc);
+                    }
+                }
+            }
+        }
+
+        function gameOver(win) {
+            clearInterval(timerInterval);
+            document.getElementById('mine-face').textContent = win ? '😎' : '😵';
+            if (!win) {
+                playSound('error');
+                mineGrid.flat().forEach(cell => {
+                    if (cell.isMine) {
+                        const el = document.getElementById(`cell-${cell.r}-${cell.c}`);
+                        el.classList.add('mine');
+                        el.textContent = '💣';
+                    }
+                });
+                showDialog('Minesweeper', 'Game Over! You hit a mine.', '<i class="fas fa-bomb text-red-600"></i>');
+            } else {
+                playSound('save');
+                showDialog('Minesweeper', 'Congratulations! You cleared the field!', '<i class="fas fa-trophy text-yellow-500"></i>');
+            }
+        }
+
+        function showDialog(title, text, iconHtml) {
+            document.getElementById('dialog-title').textContent = title;
+            document.getElementById('dialog-text').textContent = text;
+            document.getElementById('dialog-icon').innerHTML = iconHtml;
+            document.getElementById('custom-dialog').style.display = 'flex';
+        }
+
+        function closeDialog() {
+            document.getElementById('custom-dialog').style.display = 'none';
+        }
+
+        let paintCtx, painting = false, tool = 'brush';
+        function initPaint() {
+            const canvas = document.getElementById('paint-canvas');
+            paintCtx = canvas.getContext('2d');
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+            canvas.onmousedown = () => painting = true;
+            canvas.onmouseup = () => { painting = false; paintCtx.beginPath(); };
+            canvas.onmousemove = (e) => {
+                if (!painting) return;
+                paintCtx.lineWidth = tool === 'eraser' ? 15 : 5;
+                paintCtx.lineCap = 'round';
+                paintCtx.strokeStyle = tool === 'eraser' ? '#fff' : document.getElementById('paint-color').value;
+                paintCtx.lineTo(e.offsetX, e.offsetY);
+                paintCtx.stroke();
+                paintCtx.beginPath();
+                paintCtx.moveTo(e.offsetX, e.offsetY);
+            };
+        }
+        function setTool(t) { tool = t; }
+
+        function saveFile(type) {
+            const name = (type === 'drawing' ? 'Sketch_' : 'Note_') + Date.now().toString().slice(-4) + (type === 'drawing' ? '.png' : '.txt');
+            const content = type === 'drawing' ? document.getElementById('paint-canvas').toDataURL() : document.getElementById('notepad-text').value;
+            vfs.push({ name, type, content });
+            playSound('save');
+            if (openApps.has('folders')) renderVFS(type === 'drawing' ? 'drawing' : 'note');
+            showDialog('System', `Successfully saved ${name} to folders.`, '<i class="fas fa-check-circle text-green-500"></i>');
+        }
+
+        function renderVFS(filterType = null) {
+            const list = document.getElementById('vfs-list');
+            list.innerHTML = '';
+            
+            // Add static "Games" shortcut
+            if (!filterType) {
+                const gameIcon = document.createElement('div');
+                gameIcon.className = "flex flex-col items-center w-24 p-3 hover:bg-blue-50 border border-transparent hover:border-blue-200 cursor-pointer rounded transition-all";
+                gameIcon.innerHTML = `<i class="fas fa-gamepad text-green-500 text-3xl mb-2"></i><span class="text-[10px] font-bold">Games</span>`;
+                gameIcon.onclick = () => renderVFS('game');
+                list.appendChild(gameIcon);
+            }
+
+            if (filterType === 'game') {
+                const msIcon = document.createElement('div');
+                msIcon.className = "flex flex-col items-center w-24 p-3 hover:bg-blue-50 border border-transparent hover:border-blue-200 cursor-pointer rounded";
+                msIcon.innerHTML = `<i class="fas fa-bomb text-gray-700 text-3xl mb-2"></i><span class="text-[10px] font-bold">Minesweeper</span>`;
+                msIcon.onclick = () => openApp('minesweeper');
+                list.appendChild(msIcon);
+                return;
+            }
+
+            const filtered = filterType ? vfs.filter(f => f.type === filterType) : vfs;
+            
+            if (!filtered.length) {
+                list.innerHTML = `<div class="text-xs text-gray-400 italic">This folder is empty.</div>`;
+            }
+
+            filtered.forEach(f => {
+                const item = document.createElement('div');
+                item.className = "flex flex-col items-center w-24 p-3 hover:bg-blue-100 border border-transparent hover:border-blue-300 cursor-pointer rounded-lg transition-all group";
+                const iconClass = f.type === 'drawing' ? 'fa-image text-blue-500' : 'fa-file-alt text-gray-500';
+                item.innerHTML = `<i class="fas ${iconClass} text-3xl mb-2 group-hover:scale-110 transition-transform"></i><span class="text-[10px] truncate w-full text-center font-semibold text-gray-700">${f.name}</span>`;
+                item.onclick = () => {
+                    if (f.type === 'note') {
+                        openApp('notepad');
+                        document.getElementById('notepad-text').value = f.content;
+                    }
+                };
+                list.appendChild(item);
+            });
+        }
+
+        function updateClock() {
+            const now = new Date();
+            const timeEl = document.getElementById('time');
+            const dateEl = document.getElementById('date');
+            if (timeEl) timeEl.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            if (dateEl) dateEl.textContent = now.toLocaleDateString();
+        }
+
+        window.onload = () => {
+            setInterval(updateClock, 1000); 
+            updateClock();
+            
+            document.getElementById('volume-slider').oninput = (e) => {
+                volume = e.target.value;
+                document.getElementById('volume-label').textContent = Math.round(volume * 100) + '%';
+            };
+
+            setTimeout(() => {
+                document.getElementById('boot-screen').style.opacity = '0';
+                setTimeout(() => {
+                    document.getElementById('boot-screen').style.display = 'none';
+                    document.getElementById('desktop').style.display = 'block';
+                    // Tone needs a user interaction to start, so we attempt it here or on first click
+                    Tone.start().catch(() => {}); 
+                    playSound('startup');
+                }, 1000);
+            }, 2500);
+        };
+
+        // Fallback for audio initialization
+        document.body.addEventListener('click', () => {
+            if (Tone.context.state !== 'running') {
+                Tone.start();
+            }
+        }, { once: true });
+    </script>
+</body>
+</html>
